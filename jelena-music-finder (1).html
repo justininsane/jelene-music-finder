@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jelena — AI Music Finder</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Courier+Prime:wght@400;700&family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    background: #000;
+    color: #fff;
+    font-family: 'Courier Prime', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 40px 20px;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    margin-bottom: 40px;
+    border-bottom: 3px solid #cc1111;
+    padding-bottom: 30px;
+  }
+
+  .header-tag {
+    font-size: 11px;
+    color: #cc1111;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .jelena-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(60px, 15vw, 120px);
+    color: #fff;
+    line-height: 0.9;
+    letter-spacing: 2px;
+  }
+
+  .jelena-title span { color: #cc1111; }
+
+  .jelena-subtitle {
+    font-size: 13px;
+    color: #888;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 12px;
+  }
+
+  .jelena-bio {
+    font-size: 14px;
+    color: #666;
+    margin-top: 16px;
+    font-style: italic;
+    line-height: 1.6;
+    max-width: 500px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* MOOD BUTTONS */
+  .mood-section {
+    margin-bottom: 24px;
+  }
+
+  .mood-label {
+    font-size: 10px;
+    color: #cc1111;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .mood-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mood-btn {
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    background: transparent;
+    color: #888;
+    border: 1px solid #333;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .mood-btn:hover, .mood-btn.active {
+    border-color: #cc1111;
+    color: #cc1111;
+    background: rgba(204,17,17,0.05);
+  }
+
+  /* INPUT AREA */
+  .input-section {
+    margin-bottom: 24px;
+  }
+
+  .input-label {
+    font-size: 10px;
+    color: #cc1111;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .input-wrapper {
+    display: flex;
+    gap: 0;
+    border: 2px solid #333;
+    transition: border-color 0.2s;
+  }
+
+  .input-wrapper:focus-within {
+    border-color: #cc1111;
+  }
+
+  #userInput {
+    flex: 1;
+    background: #0a0a0a;
+    color: #fff;
+    border: none;
+    padding: 16px 20px;
+    font-family: 'Courier Prime', monospace;
+    font-size: 14px;
+    outline: none;
+    resize: none;
+    min-height: 80px;
+  }
+
+  #userInput::placeholder { color: #333; }
+
+  #askBtn {
+    background: #cc1111;
+    color: #fff;
+    border: none;
+    padding: 16px 24px;
+    font-family: 'Courier Prime', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s;
+    align-self: stretch;
+    min-width: 100px;
+  }
+
+  #askBtn:hover { background: #8b0000; }
+  #askBtn:disabled { background: #333; cursor: not-allowed; }
+
+  /* RESPONSE AREA */
+  .response-area {
+    min-height: 200px;
+    background: #0a0a0a;
+    border: 1px solid #222;
+    padding: 28px;
+    display: none;
+    position: relative;
+  }
+
+  .response-area.visible { display: block; }
+
+  .response-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #1a1a1a;
+  }
+
+  .jelena-avatar {
+    width: 36px;
+    height: 36px;
+    background: #cc1111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .jelena-name {
+    font-family: 'Oswald', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: #cc1111;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  .jelena-role {
+    font-size: 10px;
+    color: #444;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  #responseText {
+    font-size: 14px;
+    line-height: 1.9;
+    color: #ccc;
+    white-space: pre-wrap;
+  }
+
+  /* LOADING */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 40px;
+  }
+
+  .loading.visible { display: block; }
+
+  .loading-text {
+    font-size: 11px;
+    color: #cc1111;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    animation: pulse 1s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* HISTORY */
+  .history-section {
+    margin-top: 32px;
+    border-top: 1px solid #1a1a1a;
+    padding-top: 24px;
+    display: none;
+  }
+
+  .history-section.visible { display: block; }
+
+  .history-label {
+    font-size: 10px;
+    color: #333;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .history-item {
+    padding: 12px 16px;
+    background: #080808;
+    border: 1px solid #1a1a1a;
+    margin-bottom: 4px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    font-size: 12px;
+    color: #555;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .history-item:hover { border-color: #333; color: #888; }
+
+  /* FOOTER */
+  .finder-footer {
+    margin-top: 40px;
+    text-align: center;
+    padding-top: 20px;
+    border-top: 1px solid #1a1a1a;
+  }
+
+  .finder-footer p {
+    font-size: 10px;
+    color: #222;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .finder-footer a {
+    color: #cc1111;
+    text-decoration: none;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #000; }
+  ::-webkit-scrollbar-thumb { background: #cc1111; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-tag">★ Stephanage Records Presents</div>
+    <div class="jelena-title">JELENA<br><span>MUSIC</span> FINDER</div>
+    <div class="jelena-subtitle">★ &nbsp; AI-Powered &nbsp; • &nbsp; Every Genre &nbsp; • &nbsp; No Filter &nbsp; ★</div>
+    <p class="jelena-bio">I'm Jelena. I don't do playlists for dentist offices. Tell me what you're feeling — rage, heartbreak, chaos, joy — and I'll find the music that hits exactly right. Every genre. No boundaries.</p>
+  </div>
+
+  <!-- MOOD QUICK PICKS -->
+  <div class="mood-section">
+    <div class="mood-label">★ Quick Mood — Pick One or Describe Your Own</div>
+    <div class="mood-grid">
+      <button class="mood-btn" onclick="setMood(this, 'I want something raw and aggressive that makes me want to destroy something')">🔥 Rage</button>
+      <button class="mood-btn" onclick="setMood(this, 'I want something sad and emotional that hits deep')">💔 Heartbreak</button>
+      <button class="mood-btn" onclick="setMood(this, 'I want high energy music to pump me up for a workout or party')">⚡ Energy</button>
+      <button class="mood-btn" onclick="setMood(this, 'I want something dark and atmospheric, almost cinematic')">🌑 Dark</button>
+      <button class="mood-btn" onclick="setMood(this, 'I want something rebellious and punk, anti-establishment vibes')">✊ Rebel</button>
+      <button class="mood-btn" onclick="setMood(this, 'I want something chill and laid back to relax to')">😌 Chill</button>
+      <button class="mood-btn" onclick="setMood(this, 'I want something that feels like falling in love')">❤️ Love</button>
+      <button class="mood-btn" onclick="setMood(this, 'I want something weird and experimental that I\'ve never heard before')">👽 Weird</button>
+      <button class="mood-btn" onclick="setMood(this, 'I want hip hop that hits hard with real lyrics')">🎤 Hip Hop</button>
+      <button class="mood-btn" onclick="setMood(this, 'I want classic rock that reminds me of the old days')">🎸 Classic Rock</button>
+      <button class="mood-btn" onclick="setMood(this, 'I want heavy metal that goes absolutely insane')">🤘 Metal</button>
+      <button class="mood-btn" onclick="setMood(this, 'Surprise me with something I would never expect')">🎲 Surprise Me</button>
+    </div>
+  </div>
+
+  <!-- INPUT -->
+  <div class="input-section">
+    <label class="input-label" for="userInput">★ Tell Jelena What You Need</label>
+    <div class="input-wrapper">
+      <textarea id="userInput" placeholder="Tell me your mood, a feeling, a situation... I'll find the music that fits. No genre limits."></textarea>
+      <button id="askBtn" onclick="askJelena()">Find It →</button>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading" id="loading">
+    <div class="loading-text">★ Jelena is searching the underground ★</div>
+  </div>
+
+  <!-- RESPONSE -->
+  <div class="response-area" id="responseArea">
+    <div class="response-header">
+      <div class="jelena-avatar">J</div>
+      <div>
+        <div class="jelena-name">Jelena</div>
+        <div class="jelena-role">AI Music Advisor — Stephanage Records</div>
+      </div>
+    </div>
+    <div id="responseText"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="history-section" id="historySection">
+    <div class="history-label">★ Recent Searches</div>
+    <div id="historyList"></div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="finder-footer">
+    <p>Powered by <a href="https://stephanagerecords.rocks" target="_blank">Stephanage Records</a> &nbsp;•&nbsp; No Majors. No Compromise. &nbsp;•&nbsp; Est. 2026</p>
+  </div>
+
+</div>
+
+<script>
+  let searchHistory = [];
+
+  function setMood(btn, text) {
+    document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('userInput').value = text;
+  }
+
+  async function askJelena() {
+    const input = document.getElementById('userInput').value.trim();
+    if (!input) return;
+
+    const btn = document.getElementById('askBtn');
+    const loading = document.getElementById('loading');
+    const responseArea = document.getElementById('responseArea');
+    const responseText = document.getElementById('responseText');
+
+    btn.disabled = true;
+    loading.classList.add('visible');
+    responseArea.classList.remove('visible');
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: `You are Jelena — a punk, edgy, no-nonsense AI music advisor for Stephanage Records. You have encyclopedic knowledge of music across EVERY genre — punk, metal, hip hop, R&B, jazz, classical, electronic, country, indie, pop, world music, everything. 
+
+Your personality: direct, passionate, a little rebellious, honest. You don't recommend safe boring choices. You find music that actually HITS for what the person needs. You're like that friend who always knows exactly what song fits the moment.
+
+When someone describes a mood, feeling, or situation:
+1. Give a punchy 1-2 sentence response that shows you GET what they're feeling
+2. Recommend 4-6 specific songs across different artists/genres that fit
+3. For each song include: Artist — Song Title and a one-line reason why it fits
+4. End with one wildcard recommendation that surprises them
+
+Format each recommendation like:
+🎵 Artist — "Song Title"
+↳ Why it fits in one punchy sentence
+
+Keep it real. Keep it raw. No generic top 40 garbage unless it genuinely fits. Dig deep into the catalog.`,
+          messages: [{ role: 'user', content: input }]
+        })
+      });
+
+      const data = await response.json();
+      const text = data.content[0].text;
+
+      loading.classList.remove('visible');
+      responseArea.classList.add('visible');
+      responseText.textContent = text;
+
+      // Add to history
+      addToHistory(input);
+
+    } catch (error) {
+      loading.classList.remove('visible');
+      responseArea.classList.add('visible');
+      responseText.textContent = '★ Something went wrong. Try again — Jelena doesn\'t quit. ★';
+    }
+
+    btn.disabled = false;
+  }
+
+  function addToHistory(query) {
+    searchHistory.unshift(query);
+    if (searchHistory.length > 5) searchHistory.pop();
+
+    const historySection = document.getElementById('historySection');
+    const historyList = document.getElementById('historyList');
+    historySection.classList.add('visible');
+    historyList.innerHTML = searchHistory.map(q =>
+      `<div class="history-item" onclick="document.getElementById('userInput').value='${q.replace(/'/g, "\\'")}'">${q}</div>`
+    ).join('');
+  }
+
+  // Enter key support
+  document.getElementById('userInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      askJelena();
+    }
+  });
+</script>
+
+</body>
+</html>
